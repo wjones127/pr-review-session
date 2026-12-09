@@ -78,7 +78,8 @@ If `PROFILE_DIR/config.json` doesn't exist, or the argument is `setup`, follow
   "posting": "post_on_close",
   "round_size": 4,
   "drafting": "background",
-  "drafter_command": null
+  "drafter_command": null,
+  "lessons_word_cap": 800
 }
 ```
 
@@ -92,6 +93,7 @@ If `PROFILE_DIR/config.json` doesn't exist, or the argument is `setup`, follow
   - `pending_only`: add everything to the user's pending review and leave
     submitting to them.
 - `round_size`: items per round. Default 4. Never more than 6.
+- `lessons_word_cap`: the retro's word budget for `lessons.md`. Default 800.
 
 Address the user by `name`. Read `standard.md` and `comment-style.md` now. You
 need both for discussing and posting.
@@ -125,9 +127,18 @@ need both for discussing and posting.
    - an empty `arrivals` list
 
    Name files `<repo>-<n>.*`. Two repos can share a PR number.
-4. Make the **first PR in the user's list** current (§3), so they can start
+4. **Check for diverged local branches** (`local_checkout` only). Authors
+   often force-push, especially across a stack, which leaves a stale local PR
+   branch that makes `gh pr checkout` fail. For every PR whose branch exists
+   locally, compare it with `headRefOid`. If any have diverged, give the user
+   one batch of exact commands to run, e.g.
+   `git -C <link_dir> branch -f <branch> <headRefOid>`, or
+   `git -C <link_dir> reset --hard <headRefOid>` for a branch that is checked
+   out. Always use `-C <link_dir>`, so the commands work whatever directory
+   the user's shell is in. Never run them yourself.
+5. Make the **first PR in the user's list** current (§3), so they can start
    reading while the drafts run.
-5. Start **one draft per PR**, all at once, using the `drafting` mode (see
+6. Start **one draft per PR**, all at once, using the `drafting` mode (see
    Agent capabilities). The prompt is `SKILL_DIR/subagent.md` with these
    filled in:
    - `{{REPO}}`, `{{PR}}`, `{{OUT}}`
@@ -147,7 +158,8 @@ need both for discussing and posting.
 - A draft has landed when its agent reports back or its review file appears.
   If your drafts don't notify you (`command` mode), check `SESSION_DIR` for new
   `*.review.md` files at the start of every reply. When a draft lands, append
-  `{pr, at}` to `arrivals`. **Never relay its content.**
+  `{pr, at}` to `arrivals`. **Never relay its content.** Re-check the PR's
+  state; if it merged or closed while drafting, say so in one line.
   - If it's the current PR, present it. If the user is in the middle of a
     question, answer that first.
   - If it isn't, say only "#N draft ready", and say nothing while a round is in
@@ -157,6 +169,13 @@ need both for discussing and posting.
 - If a draft fails, or a `command` draft has produced nothing after about 15
   minutes, report it in one line and offer to retry it or to
   review that PR from scratch together.
+- **Preferences stated mid-session** ("no new end-to-end tests") apply to every
+  draft. Forward them to drafters still running if your agent can message
+  them, and screen landed drafts for them before presenting.
+- **Resuming after a gap.** Sessions often span several sittings. When the
+  user returns after a new day or ~30+ minutes since the last message,
+  re-check the current PR before continuing: head SHA, the user's pending
+  review, and state. Don't repeat these checks every round within a sitting.
 
 ## 3. Reviewing one PR
 
@@ -170,8 +189,8 @@ need both for discussing and posting.
    recognize the PR on the tracking branch that `gh pr checkout` creates. If
    the tree is dirty, stop and ask. Never stash or discard anyone's changes.
    Also stop and ask if the branch is checked out in another worktree, or if
-   the local branch has diverged from the PR. Never reset or delete a local
-   branch.
+   the local branch has diverged from the PR, and give the exact fix command
+   as in setup. Never reset or delete a local branch yourself.
 3. In `browser` mode, give the PR's "Files changed" URL.
 4. Mark it current in `session.json`.
 
@@ -192,8 +211,15 @@ need both for discussing and posting.
    - drop or merge any draft that makes the same point, and say which
    - **re-check before each round and at close**, since the user keeps adding
      comments while you talk
-3. Present the intro (format below). If the review file's `RELATED:` line
-   names other PRs in this session, mention them.
+3. **Re-read the PR conversation** for comments posted after the drafter ran
+   (e.g. the author posting benchmarks), and update or drop drafts they
+   answer.
+4. **On a re-review**, check every "addresses earlier feedback" claim against
+   the *intent* of the user's original comment, not its wording.
+5. Present the intro (format below). If the review file's `RELATED:` line
+   names other PRs in this session, mention them. If the drafter reported
+   partial coverage because the PR is too large, raise the structure or split
+   question in the intro, before any round.
 
 **Build the item list** from the review file:
 
@@ -227,6 +253,11 @@ by @author · [PR](url) · checked out on `branch-name`
 - **Queue:** 1 blocking · 3 questions · 2 from other reviewers · 6 others
 - **CI:** one line, only if it says something non-obvious
 ```
+
+If CI hasn't run because it awaits maintainer approval (`statusCheckRollup`
+empty, or runs in `action_required`), add a standalone bold line under the
+intro, `⚠️ **CI not run: awaiting maintainer approval**`, rather than burying
+it in the CI line.
 
 Each round item, with `---` between items:
 
@@ -274,6 +305,14 @@ their editor. Record it as `added`, anchored to those lines.
 Between rounds, answer questions from the code: the checkout, or `gh` in
 `browser` mode. This is when you explore the codebase; the subagents didn't.
 If what you find changes a draft, update it and say so.
+
+For broad questions ("can these be consolidated?", "who relies on X?"), offer
+a subagent audit. Present its result in its own message under a clear
+heading, not folded in with round items, where it's easy to miss.
+
+**Shell commands for the user.** Track the shell's current directory before
+suggesting a `!` command, and prefer `git -C <link_dir>` so it works from
+anywhere. In zsh, `$VAR:r…` triggers history modifiers; write `${VAR}:path`.
 
 **Stopping.** Keep going round by round through all drafts. Near the bottom,
 ask "K nits left. Show them?" only when what remains is pure nits or typos.

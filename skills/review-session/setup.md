@@ -58,7 +58,9 @@ Create `PROFILE_DIR` with `log/` and `sessions/` subfolders, and add:
 If they chose the example profile, copy `standard.md`, `lessons.md`, and
 `examples.md` from `SKILL_DIR/example-profiles/<name>/` instead, and say it's
 someone else's taste: the retros will shift it toward theirs. Keep the comment
-style they picked in question 1.
+style they picked in question 1. If the copied `lessons.md` is over 800 words,
+set `lessons_word_cap` in `config.json` to its word count, rounded up to the
+next hundred.
 
 ## 4. Voice pass (only if they said yes)
 

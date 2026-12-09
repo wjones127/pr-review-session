@@ -42,7 +42,18 @@ retros refine it. Edit freely.
   tests exist.
 - **Architecture.** Is the change at the right layer, and does it reuse what
   exists rather than duplicating it? A leaky abstraction that pushes work onto
-  callers, or logic in the wrong layer, is a real finding.
+  callers, or logic in the wrong layer, is a real finding. Specifically:
+  - **Deep modules.** Prefer simple interfaces that hide a lot. A somewhat
+    general interface (the simplest one covering all current needs) often
+    beats several special-purpose ones.
+  - **Misuse resistance.** Illegal states shouldn't be representable, inside
+    a type and across steps: a later step should take the type an earlier
+    step returns, rather than re-checking what that step established.
+  - **Red flags.** Pass-through methods and variables, and thin wrappers that
+    hide nothing. Information leakage: two places that know the same format
+    or layout, often from splitting code by time instead of by knowledge.
+    Complexity pushed up to callers: options without good defaults, or call
+    order that types don't enforce.
 - **API design.** For any public surface, check:
   - it's consistent with its siblings (naming, signatures)
   - bindings in other languages stay in step
@@ -76,6 +87,12 @@ The line is reversibility, not public versus private.
 
 ## How to raise things
 
+- **Answer it yourself when you can.** If code, CI logs, or published data
+  answer a question (test time, call sites, behavior), do the research and put
+  the numbers in the comment instead of asking the author.
+- **Before asking "is this complexity earned?"**, check whether the simpler
+  alternative brings back the cost the complexity avoids, and read the whole
+  PR thread for benchmarks or rationale.
 - **Ask before dictating.** When a design choice might have a reason you can't
   see from the diff, ask "why X over Y?" It lets the author explain or
   correct course, and costs nothing if they were right.

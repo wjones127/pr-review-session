@@ -41,21 +41,45 @@ author intends, and ask for them to be documented.
 > Whatever they are, could the docs list the conditions that cause one to be
 > planned? Then a run that plans nothing is explainable.
 
-## question — perf PR that caches an expensive derived value
+## suggestion — error classifier matching specific cases on generated input
 
-> Before we add a cache here, I'd like to understand why building this schema
-> is expensive in the first place. The filterable schema is the dataset schema
-> plus a few fixed system columns, yet we deep-copy and convert all N columns
-> just to append ~4–8 fields, while the filter itself usually touches 1–3
-> columns. Could we make the operation cheap instead?
+> I wonder if this is too narrow. The client generates this whole statement
+> (quoted identifiers, numeric options), so any parse error from the server
+> means it doesn't understand syntax we send, not bad user input. What if we
+> treated every parse error on this path as a client/server version mismatch,
+> rather than matching specific messages? Then adding a new option won't need
+> a classifier change.
 
-## question — two methods where one path would do
+## thought — new public options type with pub fields, validated only at use
 
-> Every production caller now uses `load_shared`, and `load` is only reached
-> from a test and from `load_shared`'s default body. Since the trait is
-> documented as internal with no stability guarantees, could we collapse these
-> into one method that returns the `Arc`? That removes the duplicated combine
-> logic here and leaves one path to implement.
+> Since this options type is new public API, I wonder if it should be an
+> immutable value type: private fields, a constructor (or builder) that
+> validates and returns `Result`, and getters. Right now its invariants are
+> only checked when the request is built, so an invalid value can be built
+> and mutated freely and fails far from where it was made. With
+> `#[serde(try_from = ...)]` the JSON path would go through the same
+> validation. I know the sibling options type uses pub fields, so this is just
+> a thought, but it's cheaper to do before anyone depends on the fields.
+
+## question(blocking) — new format restriction that may be avoidable
+
+Context: a PR adds a rule that a record must not mix two kinds of reference,
+and documents it only in code.
+
+> question(blocking): Why must a segment not mix these two reference kinds? It
+> isn't in the spec. I'm guessing it's because both share one id space, so a
+> stored id would be ambiguous. If so, could the ids be allocated from disjoint
+> ranges instead? Then the rule goes away rather than having to be written into
+> the spec. Done when the restriction is either dropped, or stated as a
+> must-not rule in the spec.
+
+## issue(blocking) — new user-facing text uses retired product vocabulary
+
+> issue(blocking): New user-facing text should say \<current terms\>, not
+> \<old terms\>. We've moved away from the old terms in user-facing text, but
+> new lines here still use them, across the docstrings and error messages in
+> every binding. Done when the docs, docstrings, and error messages this PR
+> adds use the current terms.
 
 ## issue(blocking) — ask for unit coverage, not an integration test
 
@@ -77,12 +101,14 @@ author intends, and ask for them to be documented.
 > restored fragments and index segments keep the definitions they reference.
 > ```
 
-## suggestion — new self-contained types added to an already huge module
+## thought — metadata that may legally disagree with storage
 
-> This module is already ~4.7k lines. These new types are a self-contained block
-> of pure arithmetic with no I/O or scheduler dependencies. Could they live in
-> their own submodule? Their unit tests would move there too, so the rules are
-> tested independently of the callers. Since the code is new, moving it now is
-> cheap. If you'd rather split the module up more broadly, a dedicated refactor
-> PR is a fine place for this too. That would keep unrelated moves out of this
-> one.
+Context: a spec let maintenance drop stored values while keeping the metadata
+that declares them, so every reader must re-verify storage.
+
+> thought: Not something for this PR to fix, but I think "declared but not
+> held" being a legal state is the wrong behavior. It came from an earlier
+> change, when no builder could carry the values yet, and was described as
+> transitional. I'd rather a withdrawal also drop the field from the
+> declaration, so a mismatch between what a segment declares and what it holds
+> is corruption rather than something every reader has to check for.

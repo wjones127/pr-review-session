@@ -78,7 +78,14 @@ Follow the standard. For this workflow, also:
 - **CI is context, not a finding.** Don't open a comment just because CI is
   red. If a failing check plausibly traces to a line in this diff, anchor a
   comment there. If the failures look unrelated, say so in one line in the
-  summary.
+  summary. If CI hasn't run because it awaits maintainer approval (empty
+  `statusCheckRollup`, or `action_required`), say so in `ASSESSMENT`, not
+  only in the summary.
+- **Explain wire and protocol fields.** When a comment concerns a field in a
+  wire, protocol, or persisted type, say in one line what the field is before
+  raising the point.
+- **Report partial coverage.** If you couldn't read the whole diff (e.g. the
+  diff API's file limit), say so in `ASSESSMENT` and the summary.
 
 ## 4. Output
 

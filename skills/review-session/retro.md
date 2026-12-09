@@ -44,7 +44,7 @@ such as "did the OTHERS items help?". Keep it light.
 ## 4. Propose changes; the user approves each one
 
 Write each proposal as a short entry that cites its evidence (PR and item
-IDs). There are four kinds:
+IDs). There are five kinds:
 
 - **Lessons** (`PROFILE_DIR/lessons.md`): "Do more: …", "Do less: …", or
   "Calibration: …".
@@ -59,6 +59,12 @@ IDs). There are four kinds:
   share one, they can open an issue on the skill's repo themselves. Never do
   it for them, because session notes can contain private code and
   discussion.
+- **Promote to repo**: a recurring finding that is really a project
+  convention the PR authors' agents were never told. The trigger is the same
+  finding across different authors. Propose a change to that repo's
+  `AGENTS.md` or agent skills, which the user can open as a draft PR, and keep
+  only a short "check X" pointer on the review side. Open design questions go
+  to a GitHub issue instead, not `AGENTS.md`. Don't open anything yourself.
 
 **Keep lessons repo-agnostic.** A lesson must be about how this user reviews:
 clarity, efficiency, test rigor, phrasing, what's worth blocking on. It must
@@ -73,7 +79,7 @@ each one. Write only the accepted ones.
 
 **Budget.** More rules dilute each rule, so the files have hard caps:
 
-- `lessons.md`: about 800 words at most
+- `lessons.md`: `lessons_word_cap` words at most (`config.json`, default 800)
 - `examples.md`: 10 examples at most
 
 Before the first batch, show one line with each file's current size next to
